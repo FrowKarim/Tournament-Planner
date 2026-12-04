@@ -53,6 +53,20 @@ public class TournamentService {
     }
 
     @Transactional
+    public void deleteTournament(Long tournamentId, Long requesterId) {
+        Tournament tournament = getTournament(tournamentId);
+        requireOrganizer(tournament, requesterId);
+
+        // Teams must survive, so unlink them from the tournament first.
+        for (Team team : tournament.getTeams()) {
+            team.setTournament(null);
+        }
+        tournament.getTeams().clear();
+
+        tournamentRepository.delete(tournament);
+    }
+
+    @Transactional
     public Team addTeam(Long tournamentId, Long teamId, Long requesterId) {
         Tournament tournament = getTournament(tournamentId);
         Team team = getTeam(teamId);

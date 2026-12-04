@@ -44,7 +44,7 @@ public class Tournament {
     private List<Match> matches = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "tournament", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToMany(mappedBy = "tournament")
     private List<Team> teams = new ArrayList<>();
 
     public Tournament(String name) {

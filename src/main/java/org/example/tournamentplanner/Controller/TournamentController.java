@@ -37,6 +37,10 @@ public class TournamentController
         return tournamentService.createTournament(playerId, tournament);
     }
 
+    @DeleteMapping("/{id}")
+    public void deleteTournament(@PathVariable Long id, @RequestParam Long requesterId) {
+        tournamentService.deleteTournament(id, requesterId);
+    }
 
     @PutMapping("/{id}")
     public Tournament update(@PathVariable Long id, @RequestParam Long requesterId, @RequestBody Tournament tournament) {
