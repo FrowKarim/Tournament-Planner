@@ -70,6 +70,12 @@ public class TeamService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Team not found: " + id));
     }
 
+    public List<Team> getAllTeams()
+    {
+
+        return teamRepository.findAll();
+    }
+
     private Player getPlayer(Long id) {
         return playerRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found: " + id));

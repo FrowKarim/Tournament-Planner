@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.List;
+
 @Service
 @RequiredArgsConstructor
 public class TournamentService {
@@ -35,6 +37,9 @@ public class TournamentService {
         tournament.setOrganizer(organizer);
         return tournamentRepository.save(tournament);
     }
+
+    public List<Tournament> getAllTournaments()
+    {return tournamentRepository.findAll();}
 
     @Transactional
     public Tournament updateTournament(Long tournamentId, Long requesterId, Tournament request) {
@@ -129,5 +134,6 @@ public class TournamentService {
     private ResponseStatusException fail(HttpStatus status, String message) {
         return new ResponseStatusException(status, message);
     }
+
 
 }

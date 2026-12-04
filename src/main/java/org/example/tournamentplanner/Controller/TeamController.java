@@ -3,8 +3,10 @@ import org.example.tournamentplanner.Entities.Team;
 import org.example.tournamentplanner.Service.TeamService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
-@RequestMapping("/Teams")
+@RequestMapping("/api/teams")
 public class TeamController
 {
 
@@ -20,10 +22,14 @@ public class TeamController
         return teamService.getTeam(id);
     }
 
+    @GetMapping
+    public List<Team> getAllTeams() {return teamService.getAllTeams();}
+
     @PostMapping
     public Team create(@RequestParam Long playerId, @RequestBody Team team) {
         return teamService.createTeam(playerId, team);
     }
+
 
     @PostMapping("/{teamId}/players/{playerId}")
     public Team addPlayer(@PathVariable Long teamId, @PathVariable Long playerId,

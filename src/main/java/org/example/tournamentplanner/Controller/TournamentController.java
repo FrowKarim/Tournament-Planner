@@ -2,24 +2,34 @@ package org.example.tournamentplanner.Controller;
 
 import org.example.tournamentplanner.Entities.Team;
 import org.example.tournamentplanner.Entities.Tournament;
+import org.example.tournamentplanner.Repository.tournamentRepository;
 import org.example.tournamentplanner.Service.TournamentService;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
-@RequestMapping("/Tournaments")
+@RequestMapping("/api/tournaments")
 public class TournamentController
 {
 
     private final TournamentService tournamentService;
+    private final tournamentRepository tournamentRepository;
 
-    public TournamentController(TournamentService tournamentService) {
+    public TournamentController(TournamentService tournamentService, tournamentRepository tournamentRepository) {
         this.tournamentService = tournamentService;
+        this.tournamentRepository = tournamentRepository;
     }
 
     @GetMapping("/{id}")
     public Tournament getTournamentbyID(@PathVariable Long id)
     {
         return tournamentService.getTournament(id);
+    }
+
+    @GetMapping
+    public List<Tournament> getAllTournaments() {
+        return tournamentService.getAllTournaments();
     }
 
     @PostMapping
