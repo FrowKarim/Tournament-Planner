@@ -7,7 +7,11 @@ import java.util.*;
 
 @Entity
 @Table(name = "players")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor @Builder
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class Player {
 
     @Id
