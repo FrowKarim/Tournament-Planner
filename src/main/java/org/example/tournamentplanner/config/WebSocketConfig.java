@@ -6,6 +6,7 @@ import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBr
 import org.springframework.web.socket.config.annotation.StompEndpointRegistry;
 import org.springframework.web.socket.config.annotation.WebSocketMessageBrokerConfigurer;
 
+//runner
 //https://medium.com/@AlexanderObregon/the-mechanics-behind-how-spring-boot-handles-websockets-with-stomp-messaging-0128ba5e600d
 @Configuration
 @EnableWebSocketMessageBroker
