@@ -1,7 +1,8 @@
 package org.example.tournamentplanner.Service;
 
 import org.example.tournamentplanner.Entities.Player;
-import org.example.tournamentplanner.Repository.IPlayerRepository;
+
+import org.example.tournamentplanner.Repository.playerRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -20,7 +21,8 @@ import static org.mockito.Mockito.when;
 class PlayerServiceTest {
 
     @Mock
-    private IPlayerRepository playerRepository;
+    private playerRepository playerRepository;
+
 
     @InjectMocks
     private PlayerService playerService;

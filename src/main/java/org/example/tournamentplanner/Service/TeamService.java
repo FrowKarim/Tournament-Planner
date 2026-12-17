@@ -1,17 +1,15 @@
 package org.example.tournamentplanner.Service;
 
-import jakarta.persistence.EntityManager;
-import jakarta.persistence.PersistenceContext;
 import lombok.RequiredArgsConstructor;
-import org.example.tournamentplanner.DTO.team.CreateTeamDTO;
 import org.example.tournamentplanner.Entities.Player;
 import org.example.tournamentplanner.Entities.Team;
 import org.example.tournamentplanner.Entities.Tournament;
-import org.example.tournamentplanner.Repository.IPlayerRepository;
-import org.example.tournamentplanner.Repository.ITeamRepository;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.example.tournamentplanner.Repository.playerRepository;
+import org.example.tournamentplanner.Repository.teamRepository;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -20,33 +18,33 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TeamService {
 
-    private final ITeamRepository teamRepository;
-    private final IPlayerRepository playerRepository;
+    private final teamRepository teamRepository;
+    private final playerRepository playerRepository;
 
-    @Transactional
-    public Team createTeam(Long captainId, Team team) {
-        Player captain = getPlayer(captainId);
-        team.setCaptain(captain);
-        if (team.getPlayers() == null) {
-            team.setPlayers(new ArrayList<>());
+    public Team createTeam(Long captainId, Team request) {
+        if (request.getName() == null || request.getName().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Team name is required");
         }
-        team.getPlayers().add(captain);
+        Player captain = getPlayer(captainId);
+
+        Team team = new Team();
+        team.setName(request.getName());
+        team.setCaptain(captain);
+
         return teamRepository.save(team);
     }
 
     @Transactional
     public Team addPlayer(Long teamId, Long playerId, Long requesterId) {
         Team team = getTeam(teamId);
+        requireCaptain(team, requesterId);
 
-        if (!team.getCaptain().getId().equals(requesterId)) {
-            throw new IllegalStateException("Only the team captain can add players");
-        }
         if (team.getPlayers().stream().anyMatch(p -> p.getId().equals(playerId))) {
-            throw new IllegalStateException("Player already in team");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Player already in team");
         }
         Tournament tournament = team.getTournament();
         if (tournament != null && team.getPlayers().size() >= tournament.getMaxTeamSize()) {
-            throw new IllegalStateException("Team is full for this tournament");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Team is full for this tournament");
         }
 
         team.getPlayers().add(getPlayer(playerId));
@@ -56,25 +54,36 @@ public class TeamService {
     @Transactional
     public Team removePlayer(Long teamId, Long playerId, Long requesterId) {
         Team team = getTeam(teamId);
+        requireCaptain(team, requesterId);
 
-        if (!team.getCaptain().getId().equals(requesterId)) {
-            throw new IllegalStateException("Only the team captain can remove players");
-        }
         if (team.getCaptain().getId().equals(playerId)) {
-            throw new IllegalStateException("The captain cannot be removed");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "The captain cannot be removed");
         }
-
-        team.getPlayers().removeIf(p -> p.getId().equals(playerId));
+        if (!team.getPlayers().removeIf(p -> p.getId().equals(playerId))) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Player is not in this team");
+        }
         return team;
     }
 
     public Team getTeam(Long id) {
         return teamRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Team not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Team not found: " + id));
+    }
+
+    public List<Team> getAllTeams()
+    {
+
+        return teamRepository.findAll();
     }
 
     private Player getPlayer(Long id) {
         return playerRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Player not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Player not found: " + id));
+    }
+
+    private void requireCaptain(Team team, Long requesterId) {
+        if (!team.getCaptain().getId().equals(requesterId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Only the team captain can do this");
+        }
     }
 }

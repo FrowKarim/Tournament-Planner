@@ -1,6 +1,7 @@
 package org.example.tournamentplanner.Entities;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 import lombok.*;
 import java.util.*;
@@ -22,6 +23,10 @@ public class Player {
 
     @Column(nullable = false, unique = true)
     private String email;
+
+    // stored as a BCrypt hash, never sent back to the client
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    private String password;
 
     // bi‑directional many‑to‑many with Team
     @Builder.Default
