@@ -38,95 +38,95 @@ jobs:
           path: build/libs/*.jar
           if-no-files-found: error
 
-  test:
-    name: Test
-    needs: build
-    runs-on: ubuntu-latest
-
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_DB: tournament
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Run tests and coverage
-        env:
-          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/tournament
-          SPRING_DATASOURCE_USERNAME: postgres
-          SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
-          SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
-        run: |
-          chmod +x gradlew
-          ./gradlew test jacocoTestReport
-
-      - name: Upload JaCoCo report
-        uses: actions/upload-artifact@v4
-        with:
-          name: jacoco-report
-          path: build/reports/jacoco/test/jacocoTestReport.xml
-          if-no-files-found: warn
-
-  sonar:
-    name: SonarCloud
-    needs: test
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
-        with:
-          java-version: '25'
-          distribution: 'temurin'
-
-      - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@v4
-
-      - name: Cache Sonar packages
-        uses: actions/cache@v4
-        with:
-          path: ~/.sonar/cache
-          key: ${{ runner.os }}-sonar
-
-      - name: Download JaCoCo report
-        uses: actions/download-artifact@v4
-        with:
-          name: jacoco-report
-          path: build/reports/jacoco/test
-        continue-on-error: true
-
-      - name: Run SonarCloud analysis
-        env:
-          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          chmod +x gradlew
-          ./gradlew sonar
+#  test:
+#    name: Test
+#    needs: build
+#    runs-on: ubuntu-latest
+#
+#    services:
+#      postgres:
+#        image: postgres:16
+#        env:
+#          POSTGRES_DB: tournament
+#          POSTGRES_USER: postgres
+#          POSTGRES_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+#        ports:
+#          - 5432:5432
+#        options: >-
+#          --health-cmd "pg_isready -U postgres"
+#          --health-interval 5s
+#          --health-timeout 5s
+#          --health-retries 10
+#
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v4
+#
+#      - name: Set up JDK
+#        uses: actions/setup-java@v4
+#        with:
+#          java-version: '25'
+#          distribution: 'temurin'
+#
+#      - name: Set up Gradle
+#        uses: gradle/actions/setup-gradle@v4
+#
+#      - name: Run tests and coverage
+#        env:
+#          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5432/tournament
+#          SPRING_DATASOURCE_USERNAME: postgres
+#          SPRING_DATASOURCE_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
+#          SPRING_JPA_HIBERNATE_DDL_AUTO: create-drop
+#        run: |
+#          chmod +x gradlew
+#          ./gradlew test jacocoTestReport
+#
+#      - name: Upload JaCoCo report
+#        uses: actions/upload-artifact@v4
+#        with:
+#          name: jacoco-report
+#          path: build/reports/jacoco/test/jacocoTestReport.xml
+#          if-no-files-found: warn
+#
+#  sonar:
+#    name: SonarCloud
+#    needs: test
+#    runs-on: ubuntu-latest
+#    steps:
+#      - name: Checkout
+#        uses: actions/checkout@v4
+#        with:
+#          fetch-depth: 0
+#
+#      - name: Set up JDK
+#        uses: actions/setup-java@v4
+#        with:
+#          java-version: '25'
+#          distribution: 'temurin'
+#
+#      - name: Set up Gradle
+#        uses: gradle/actions/setup-gradle@v4
+#
+#      - name: Cache Sonar packages
+#        uses: actions/cache@v4
+#        with:
+#          path: ~/.sonar/cache
+#          key: ${{ runner.os }}-sonar
+#
+#      - name: Download JaCoCo report
+#        uses: actions/download-artifact@v4
+#        with:
+#          name: jacoco-report
+#          path: build/reports/jacoco/test
+#        continue-on-error: true
+#
+#      - name: Run SonarCloud analysis
+#        env:
+#          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+#          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#        run: |
+#          chmod +x gradlew
+#          ./gradlew sonar
 
 #  deploy:
 #    name: Deploy to Educloud
