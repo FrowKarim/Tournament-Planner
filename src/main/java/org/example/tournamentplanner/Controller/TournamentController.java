@@ -2,8 +2,8 @@ package org.example.tournamentplanner.Controller;
 
 import org.example.tournamentplanner.Entities.Team;
 import org.example.tournamentplanner.Entities.Tournament;
-import org.example.tournamentplanner.Repository.tournamentRepository;
 import org.example.tournamentplanner.Service.TournamentService;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -14,11 +14,9 @@ public class TournamentController
 {
 
     private final TournamentService tournamentService;
-    private final tournamentRepository tournamentRepository;
 
-    public TournamentController(TournamentService tournamentService, tournamentRepository tournamentRepository) {
+    public TournamentController(TournamentService tournamentService) {
         this.tournamentService = tournamentService;
-        this.tournamentRepository = tournamentRepository;
     }
 
     @GetMapping("/{id}")
@@ -33,28 +31,43 @@ public class TournamentController
     }
 
     @PostMapping
-    public Tournament create(@RequestParam Long playerId, @RequestBody Tournament tournament) {
-        return tournamentService.createTournament(playerId, tournament);
+    public Tournament create(Authentication authentication, @RequestBody Tournament tournament) {
+        return tournamentService.createTournament(currentPlayerId(authentication), tournament);
     }
 
     @DeleteMapping("/{id}")
-    public void deleteTournament(@PathVariable Long id, @RequestParam Long requesterId) {
-        tournamentService.deleteTournament(id, requesterId);
+    public void deleteTournament(@PathVariable Long id, Authentication authentication) {
+        tournamentService.deleteTournament(id, currentPlayerId(authentication));
     }
 
     @PutMapping("/{id}")
-    public Tournament update(@PathVariable Long id, @RequestParam Long requesterId, @RequestBody Tournament tournament) {
-        return tournamentService.updateTournament(id, requesterId, tournament);
+    public Tournament update(@PathVariable Long id, Authentication authentication, @RequestBody Tournament tournament) {
+        return tournamentService.updateTournament(id, currentPlayerId(authentication), tournament);
+    }
+
+    @PostMapping("/{id}/start")
+    public Tournament start(@PathVariable Long id, Authentication authentication) {
+        return tournamentService.startTournament(id, currentPlayerId(authentication));
+    }
+
+    @PostMapping("/{id}/finish")
+    public Tournament finish(@PathVariable Long id, Authentication authentication) {
+        return tournamentService.finishTournament(id, currentPlayerId(authentication));
     }
 
     @PostMapping("/{id}/teams/{teamId}")
-    public Team addTeam(@PathVariable Long id, @PathVariable Long teamId, @RequestParam Long requesterId) {
-        return tournamentService.addTeam(id, teamId, requesterId);
+    public Team addTeam(@PathVariable Long id, @PathVariable Long teamId, Authentication authentication) {
+        return tournamentService.addTeam(id, teamId, currentPlayerId(authentication));
     }
 
     @DeleteMapping("/{id}/teams/{teamId}")
-    public void removeTeam(@PathVariable Long id, @PathVariable Long teamId, @RequestParam Long requesterId) {
-        tournamentService.removeTeam(id, teamId, requesterId);
+    public void removeTeam(@PathVariable Long id, @PathVariable Long teamId, Authentication authentication) {
+        tournamentService.removeTeam(id, teamId, currentPlayerId(authentication));
+    }
+
+    // The JWT filter stores the ID of the logged in player.
+    private Long currentPlayerId(Authentication authentication) {
+        return Long.valueOf(authentication.getName());
     }
 
 }

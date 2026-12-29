@@ -74,13 +74,15 @@ public class AuthController {
 
     @GetMapping("/me")
     public ResponseEntity<PlayerResponse> me(Principal principal) {
-        return playerRepository.findByEmail(principal.getName())
+        Long playerId = Long.valueOf(principal.getName());
+
+        return playerRepository.findById(playerId)
                 .map(player -> ResponseEntity.ok(toResponse(player)))
                 .orElse(ResponseEntity.status(401).build());
     }
 
     private ResponseEntity<PlayerResponse> responseWithCookie(Player player) {
-        String token = jwtService.generateToken(player.getEmail());
+        String token = jwtService.generateToken(player.getId());
         ResponseCookie cookie = buildCookie(token, Duration.ofMillis(expirationInMilliseconds));
 
         return ResponseEntity.ok()

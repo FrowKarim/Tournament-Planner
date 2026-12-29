@@ -1,3 +1,4 @@
+
 package org.example.tournamentplanner.Security;
 
 import io.jsonwebtoken.JwtException;
@@ -32,12 +33,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         if (token != null) {
             try {
-                String email = jwtService.extractEmail(token);
+                Long playerId = jwtService.extractPlayerId(token);
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(email, null, List.of());
+                        new UsernamePasswordAuthenticationToken(playerId, null, List.of());
                 SecurityContextHolder.getContext().setAuthentication(authentication);
-            } catch (JwtException exception) {
-                // invalid or expired token: the request stays unauthenticated
+            } catch (JwtException | NumberFormatException exception) {
+                // invalid, expired or old token: the request stays unauthenticated
             }
         }
 

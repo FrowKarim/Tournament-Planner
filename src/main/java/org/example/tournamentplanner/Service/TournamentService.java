@@ -53,6 +53,31 @@ public class TournamentService {
     }
 
     @Transactional
+    public Tournament startTournament(Long tournamentId, Long requesterId) {
+        Tournament tournament = getTournament(tournamentId);
+        requireOrganizer(tournament, requesterId);
+        requireNotStarted(tournament);
+        if (tournament.getTeams().size() < 2) {
+            throw fail(HttpStatus.CONFLICT, "Need at least 2 teams to start");
+        }
+
+        tournament.setStatus(TournamentStatus.STARTED);
+        return tournament;
+    }
+
+    @Transactional
+    public Tournament finishTournament(Long tournamentId, Long requesterId) {
+        Tournament tournament = getTournament(tournamentId);
+        requireOrganizer(tournament, requesterId);
+        if (tournament.getStatus() != TournamentStatus.STARTED) {
+            throw fail(HttpStatus.CONFLICT, "Only a started tournament can be finished");
+        }
+
+        tournament.setStatus(TournamentStatus.FINISHED);
+        return tournament;
+    }
+
+    @Transactional
     public void deleteTournament(Long tournamentId, Long requesterId) {
         Tournament tournament = getTournament(tournamentId);
         requireOrganizer(tournament, requesterId);
@@ -93,6 +118,7 @@ public class TournamentService {
     public void removeTeam(Long tournamentId, Long teamId, Long requesterId) {
         Tournament tournament = getTournament(tournamentId);
         requireOrganizer(tournament, requesterId);
+        requireNotStarted(tournament);
 
         Team team = getTeam(teamId);
         if (!tournament.equals(team.getTournament())) {
@@ -134,6 +160,9 @@ public class TournamentService {
         if (tournament.getMaxTeams() != null && tournament.getMaxTeams() < 2) {
             throw fail(HttpStatus.BAD_REQUEST, "Need room for at least 2 teams");
         }
+        if (tournament.getFirstTo() != null && tournament.getFirstTo() < 1) {
+            throw fail(HttpStatus.BAD_REQUEST, "First to must be at least 1");
+        }
     }
 
     private void copyFields(Tournament from, Tournament to) {
@@ -143,6 +172,7 @@ public class TournamentService {
         to.setEndDate(from.getEndDate());
         to.setMaxTeamSize(from.getMaxTeamSize());
         to.setMaxTeams(from.getMaxTeams());
+        to.setFirstTo(from.getFirstTo());
     }
 
     private ResponseStatusException fail(HttpStatus status, String message) {

@@ -1,3 +1,4 @@
+
 package org.example.tournamentplanner.Entities;
 
 import jakarta.persistence.*;
@@ -31,6 +32,8 @@ public class Tournament {
     private int maxTeamSize;
 
     private Integer maxTeams; // null = unlimited
+
+    private Integer firstTo; // score needed to win a match
 
     private String game;
 

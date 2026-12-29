@@ -21,25 +21,28 @@ public class JwtService {
         this.expirationInMilliseconds = expirationInMilliseconds;
     }
 
-    public String generateToken(String email) {
+    public String generateToken(Long playerId) {
         Date now = new Date();
         Date expiryDate = new Date(now.getTime() + expirationInMilliseconds);
 
         return Jwts.builder()
-                .subject(email)
+                .subject(String.valueOf(playerId))
                 .issuedAt(now)
                 .expiration(expiryDate)
                 .signWith(signingKey)
                 .compact();
     }
 
-    // throws JwtException if the token is invalid or expired
-    public String extractEmail(String token) {
-        return Jwts.parser()
+    // throws JwtException if the token is invalid or expired,
+    // NumberFormatException if it does not contain an ID
+    public Long extractPlayerId(String token) {
+        String subject = Jwts.parser()
                 .verifyWith(signingKey)
                 .build()
                 .parseSignedClaims(token)
                 .getPayload()
                 .getSubject();
+
+        return Long.valueOf(subject);
     }
 }
