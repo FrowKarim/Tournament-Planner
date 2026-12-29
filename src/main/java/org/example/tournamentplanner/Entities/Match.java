@@ -5,7 +5,6 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
-import java.util.UUID;
 
 @Entity
 @Table(name = "matches")
@@ -37,4 +36,13 @@ public class Match {
 
     private Integer homeScore;
     private Integer awayScore;
+
+    private Integer bracketRound;    // 1 = first round
+    private Integer bracketPosition; // place inside the round, starting at 0
+
+    @Enumerated(EnumType.STRING)
+    private MatchStatus status;
+
+    private Long reportedByTeamId;
+    private LocalDateTime confirmDeadline;
 }

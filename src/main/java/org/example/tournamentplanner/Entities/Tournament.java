@@ -1,4 +1,3 @@
-
 package org.example.tournamentplanner.Entities;
 
 import jakarta.persistence.*;
@@ -36,6 +35,8 @@ public class Tournament {
     private Integer firstTo; // score needed to win a match
 
     private String game;
+
+    private Boolean selfReporting; // captains submit scores themselves
 
     @Builder.Default
     @Enumerated(EnumType.STRING)

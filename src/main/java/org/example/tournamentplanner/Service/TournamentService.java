@@ -22,6 +22,7 @@ public class TournamentService {
     private final tournamentRepository tournamentRepository;
     private final playerRepository playerRepository;
     private final teamRepository teamRepository;
+    private final MatchService matchService;
 
     public Tournament createTournament(Long playerId, Tournament request) {
         Player organizer = playerRepository.findById(playerId)
@@ -61,6 +62,11 @@ public class TournamentService {
             throw fail(HttpStatus.CONFLICT, "Need at least 2 teams to start");
         }
 
+        if (tournament.getFirstTo() == null) {
+            throw fail(HttpStatus.CONFLICT, "Set 'First to' before starting");
+        }
+
+        matchService.generateBracket(tournament);
         tournament.setStatus(TournamentStatus.STARTED);
         return tournament;
     }
@@ -173,6 +179,7 @@ public class TournamentService {
         to.setMaxTeamSize(from.getMaxTeamSize());
         to.setMaxTeams(from.getMaxTeams());
         to.setFirstTo(from.getFirstTo());
+        to.setSelfReporting(from.getSelfReporting());
     }
 
     private ResponseStatusException fail(HttpStatus status, String message) {
