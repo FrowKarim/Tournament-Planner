@@ -42,49 +42,72 @@ public class MatchService {
                 .toList();
     }
 
-    // Single elimination. Some teams skip round 1 if the count is not 2, 4, 8, ...
+    // Creates every match of the tournament at once.
     @Transactional
     public void generateBracket(Tournament tournament) {
         List<Team> teams = new ArrayList<>(tournament.getTeams());
         Collections.shuffle(teams);
 
-        int size = 2;
-        int rounds = 1;
-        while (size < teams.size()) {
-            size = size * 2;
-            rounds++;
+        // A bracket has room for 2, 4, 8, 16... teams. Find the first size that fits.
+        int bracketSize = 2;
+        int numberOfRounds = 1;
+        while (bracketSize < teams.size()) {
+            bracketSize = bracketSize * 2;
+            numberOfRounds = numberOfRounds + 1;
         }
 
-        // Create all matches empty first, so winners have somewhere to go.
-        List<Match> firstRound = new ArrayList<>();
-        for (int round = 1; round <= rounds; round++) {
-            for (int position = 0; position < size >> round; position++) {
-                Match match = matchRepository.save(Match.builder()
-                        .tournament(tournament)
-                        .bracketRound(round)
-                        .bracketPosition(position)
-                        .homeScore(0)
-                        .awayScore(0)
-                        .status(MatchStatus.PENDING)
-                        .startTime(LocalDateTime.now())
-                        .build());
-                if (round == 1) {
-                    firstRound.add(match);
-                }
+        createEmptyMatches(tournament, bracketSize, numberOfRounds);
+        fillFirstRound(tournament, teams, bracketSize);
+    }
+
+    // Each round has half as many matches as the round before it.
+    private void createEmptyMatches(Tournament tournament, int bracketSize, int numberOfRounds) {
+        int matchesInRound = bracketSize / 2;
+
+        for (int round = 1; round <= numberOfRounds; round++) {
+            for (int position = 0; position < matchesInRound; position++) {
+                Match match = new Match();
+                match.setTournament(tournament);
+                match.setBracketRound(round);
+                match.setBracketPosition(position);
+                match.setHomeScore(0);
+                match.setAwayScore(0);
+                match.setStatus(MatchStatus.PENDING);
+                match.setStartTime(LocalDateTime.now());
+                matchRepository.save(match);
             }
+            matchesInRound = matchesInRound / 2;
         }
+    }
 
-        int byes = size - teams.size();
+    // Puts the teams in round 1. If there are empty spots,
+    // the first matches get one team that goes straight to round 2.
+    private void fillFirstRound(Tournament tournament, List<Team> teams, int bracketSize) {
+        int matchesInFirstRound = bracketSize / 2;
+        int emptySpots = bracketSize - teams.size();
         int nextTeam = 0;
-        for (Match match : firstRound) {
-            match.setHomeTeam(teams.get(nextTeam++));
-            if (match.getBracketPosition() < byes) {
-                match.setStatus(MatchStatus.CONFIRMED);
-                advance(match, match.getHomeTeam());
+
+        for (int position = 0; position < matchesInFirstRound; position++) {
+            Match match = findMatch(tournament, 1, position);
+
+            match.setHomeTeam(teams.get(nextTeam));
+            nextTeam++;
+
+            if (position < emptySpots) {
+                match.setStatus(MatchStatus.CONFIRMED); // no opponent
+                moveToNextRound(match, match.getHomeTeam());
             } else {
-                match.setAwayTeam(teams.get(nextTeam++));
+                match.setAwayTeam(teams.get(nextTeam));
+                nextTeam++;
             }
         }
+    }
+
+    // Gives null if there is no such match.
+    private Match findMatch(Tournament tournament, int round, int position) {
+        return matchRepository
+                .findByTournament_IdAndBracketRoundAndBracketPosition(tournament.getId(), round, position)
+                .orElse(null);
     }
 
     @Transactional
@@ -157,24 +180,32 @@ public class MatchService {
     private void confirm(Match match) {
         match.setStatus(MatchStatus.CONFIRMED);
         match.setConfirmDeadline(null);
-        Team winner = match.getHomeScore() > match.getAwayScore() ? match.getHomeTeam() : match.getAwayTeam();
-        advance(match, winner);
+
+        if (match.getHomeScore() > match.getAwayScore()) {
+            moveToNextRound(match, match.getHomeTeam());
+        } else {
+            moveToNextRound(match, match.getAwayTeam());
+        }
+
         publish(match);
     }
 
-    // Puts the winner into the next round. The final has no next match.
-    private void advance(Match match, Team winner) {
-        matchRepository.findByTournament_IdAndBracketRoundAndBracketPosition(
-                        match.getTournament().getId(),
-                        match.getBracketRound() + 1,
-                        match.getBracketPosition() / 2)
-                .ifPresent(next -> {
-                    if (match.getBracketPosition() % 2 == 0) {
-                        next.setHomeTeam(winner);
-                    } else {
-                        next.setAwayTeam(winner);
-                    }
-                });
+    // Matches 0 and 1 feed match 0 of the next round, matches 2 and 3 feed match 1, and so on.
+    private void moveToNextRound(Match match, Team winner) {
+        int nextRound = match.getBracketRound() + 1;
+        int nextPosition = match.getBracketPosition() / 2; // 0,1 -> 0 and 2,3 -> 1
+
+        Match nextMatch = findMatch(match.getTournament(), nextRound, nextPosition);
+        if (nextMatch == null) {
+            return; // this was the final
+        }
+
+        // Even positions play at home, odd positions play away.
+        if (match.getBracketPosition() % 2 == 0) {
+            nextMatch.setHomeTeam(winner);
+        } else {
+            nextMatch.setAwayTeam(winner);
+        }
     }
 
     private Match getPlayableMatch(Long matchId) {
@@ -221,27 +252,64 @@ public class MatchService {
         return tournament.getOrganizer() != null && tournament.getOrganizer().getId().equals(playerId);
     }
 
+    // Turns a Match into the data the front-end needs.
     private BracketMatch toBracketMatch(Match match) {
+        // A match in a later round may not have its teams yet, so these can stay empty.
+        Long homeTeamId = null;
+        String homeTeamName = null;
+        Long homeCaptainId = null;
         Team home = match.getHomeTeam();
+        if (home != null) {
+            homeTeamId = home.getId();
+            homeTeamName = home.getName();
+            homeCaptainId = getCaptainId(home);
+        }
+
+        Long awayTeamId = null;
+        String awayTeamName = null;
+        Long awayCaptainId = null;
         Team away = match.getAwayTeam();
-        Long secondsLeft = match.getConfirmDeadline() == null ? null
-                : Math.max(0, Duration.between(LocalDateTime.now(), match.getConfirmDeadline()).toSeconds());
+        if (away != null) {
+            awayTeamId = away.getId();
+            awayTeamName = away.getName();
+            awayCaptainId = getCaptainId(away);
+        }
 
         return new BracketMatch(
                 match.getId(),
                 match.getBracketRound(),
                 match.getBracketPosition(),
-                home == null ? null : home.getId(),
-                home == null ? null : home.getName(),
-                home == null || home.getCaptain() == null ? null : home.getCaptain().getId(),
-                away == null ? null : away.getId(),
-                away == null ? null : away.getName(),
-                away == null || away.getCaptain() == null ? null : away.getCaptain().getId(),
+                homeTeamId,
+                homeTeamName,
+                homeCaptainId,
+                awayTeamId,
+                awayTeamName,
+                awayCaptainId,
                 match.getHomeScore(),
                 match.getAwayScore(),
                 match.getStatus(),
                 match.getReportedByTeamId(),
-                secondsLeft);
+                getSecondsLeft(match));
+    }
+
+    private Long getCaptainId(Team team) {
+        if (team.getCaptain() == null) {
+            return null;
+        }
+        return team.getCaptain().getId();
+    }
+
+    // Time left to confirm a score. Null if no score is waiting.
+    private Long getSecondsLeft(Match match) {
+        if (match.getConfirmDeadline() == null) {
+            return null;
+        }
+
+        long seconds = Duration.between(LocalDateTime.now(), match.getConfirmDeadline()).toSeconds();
+        if (seconds < 0) {
+            return 0L;
+        }
+        return seconds;
     }
 
     private void publish(Match match) {
