@@ -91,12 +91,6 @@ public class TournamentService {
         Tournament tournament = getTournament(tournamentId);
         requireOrganizer(tournament, requesterId);
 
-        // Teams must survive, so unlink them from the tournament first.
-        for (Team team : tournament.getTeams()) {
-            team.setTournament(null);
-        }
-        tournament.getTeams().clear();
-
         tournamentRepository.delete(tournament);
     }
 
@@ -109,8 +103,8 @@ public class TournamentService {
             throw fail(HttpStatus.FORBIDDEN, "Only the team captain can join a tournament");
         }
         requireNotStarted(tournament);
-        if (team.getTournament() != null) {
-            throw fail(HttpStatus.CONFLICT, "Team is already in a tournament");
+        if (tournament.getTeams().stream().anyMatch(t -> t.getId().equals(teamId))) {
+            throw fail(HttpStatus.CONFLICT, "Team is already in this tournament");
         }
         if (tournament.getMaxTeams() != null && tournament.getTeams().size() >= tournament.getMaxTeams()) {
             throw fail(HttpStatus.CONFLICT, "Tournament is full");
@@ -119,7 +113,7 @@ public class TournamentService {
             throw fail(HttpStatus.CONFLICT, "Team is too big");
         }
 
-        team.setTournament(tournament);
+        tournament.getTeams().add(team);
         notifier.notifyChanged(tournamentId);
         return team;
     }
@@ -127,15 +121,17 @@ public class TournamentService {
     @Transactional
     public void removeTeam(Long tournamentId, Long teamId, Long requesterId) {
         Tournament tournament = getTournament(tournamentId);
-        requireOrganizer(tournament, requesterId);
+        Team team = getTeam(teamId);
+
+        // The organizer can remove a team, and a captain can take their own team out.
+        if (!team.getCaptain().getId().equals(requesterId)) {
+            requireOrganizer(tournament, requesterId);
+        }
         requireNotStarted(tournament);
 
-        Team team = getTeam(teamId);
-        if (!tournament.equals(team.getTournament())) {
+        if (!tournament.getTeams().removeIf(t -> t.getId().equals(teamId))) {
             throw fail(HttpStatus.NOT_FOUND, "Team is not in this tournament");
         }
-
-        team.setTournament(null);
         notifier.notifyChanged(tournamentId);
     }
 

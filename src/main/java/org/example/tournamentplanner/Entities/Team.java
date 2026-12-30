@@ -20,10 +20,11 @@ public class Team {
 
     private Boolean open; // open teams accept join requests
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "tournament_id")   // no nullable = false
+    // A team can be in several tournaments. Tournament.teams owns this link.
+    @Builder.Default
+    @ManyToMany(mappedBy = "teams")
     @JsonIgnore
-    private Tournament tournament;
+    private List<Tournament> tournaments = new ArrayList<>();
 
     @ManyToOne
     @JoinColumn(name = "captain_id")

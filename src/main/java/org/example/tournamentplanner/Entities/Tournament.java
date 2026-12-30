@@ -48,7 +48,12 @@ public class Tournament {
     private List<Match> matches = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "tournament")
+    @ManyToMany
+    @JoinTable(
+            name = "tournament_teams",
+            joinColumns = @JoinColumn(name = "tournament_id"),
+            inverseJoinColumns = @JoinColumn(name = "team_id")
+    )
     private List<Team> teams = new ArrayList<>();
 
     public Tournament(String name) {

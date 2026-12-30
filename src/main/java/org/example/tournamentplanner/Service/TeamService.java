@@ -3,7 +3,7 @@ package org.example.tournamentplanner.Service;
 import lombok.RequiredArgsConstructor;
 import org.example.tournamentplanner.Entities.Player;
 import org.example.tournamentplanner.Entities.Team;
-import org.example.tournamentplanner.Entities.Tournament;
+import org.example.tournamentplanner.Entities.TournamentStatus;
 import org.example.tournamentplanner.Repository.playerRepository;
 import org.example.tournamentplanner.Repository.teamRepository;
 import org.springframework.http.HttpStatus;
@@ -61,8 +61,10 @@ public class TeamService {
         if (team.getPlayers().stream().anyMatch(p -> p.getId().equals(playerId))) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Player already in team");
         }
-        Tournament tournament = team.getTournament();
-        if (tournament != null && team.getPlayers().size() >= tournament.getMaxTeamSize()) {
+        boolean isFull = team.getTournaments().stream()
+                .filter(t -> t.getStatus() != TournamentStatus.FINISHED)
+                .anyMatch(t -> team.getPlayers().size() >= t.getMaxTeamSize());
+        if (isFull) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Team is full for this tournament");
         }
 
