@@ -5,7 +5,6 @@ import org.example.tournamentplanner.DTO.Match.BracketMatch;
 import org.example.tournamentplanner.Entities.*;
 import org.example.tournamentplanner.Repository.matchRepository;
 import org.springframework.http.HttpStatus;
-import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
@@ -23,7 +22,7 @@ public class MatchService {
     private static final int CONFIRM_MINUTES = 10;
 
     private final matchRepository matchRepository;
-    private final SimpMessagingTemplate template;
+    private final TournamentNotifierService notifier;
 
     public Match getMatch(Long matchId) {
         return matchRepository.findById(matchId)
@@ -245,8 +244,8 @@ public class MatchService {
                 secondsLeft);
     }
 
-    public void publish(Match match) {
-        template.convertAndSend("/topic/matches", toBracketMatch(match));
+    private void publish(Match match) {
+        notifier.notifyChanged(match.getTournament().getId());
     }
 
     private ResponseStatusException fail(HttpStatus status, String message) {

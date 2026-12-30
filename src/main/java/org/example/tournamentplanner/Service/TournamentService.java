@@ -23,6 +23,7 @@ public class TournamentService {
     private final playerRepository playerRepository;
     private final teamRepository teamRepository;
     private final MatchService matchService;
+    private final TournamentNotifierService notifier;
 
     public Tournament createTournament(Long playerId, Tournament request) {
         Player organizer = playerRepository.findById(playerId)
@@ -68,6 +69,7 @@ public class TournamentService {
 
         matchService.generateBracket(tournament);
         tournament.setStatus(TournamentStatus.STARTED);
+        notifier.notifyChanged(tournamentId);
         return tournament;
     }
 
@@ -80,6 +82,7 @@ public class TournamentService {
         }
 
         tournament.setStatus(TournamentStatus.FINISHED);
+        notifier.notifyChanged(tournamentId);
         return tournament;
     }
 
@@ -117,6 +120,7 @@ public class TournamentService {
         }
 
         team.setTournament(tournament);
+        notifier.notifyChanged(tournamentId);
         return team;
     }
 
@@ -132,6 +136,7 @@ public class TournamentService {
         }
 
         team.setTournament(null);
+        notifier.notifyChanged(tournamentId);
     }
 
     public Tournament getTournament(Long id) {
