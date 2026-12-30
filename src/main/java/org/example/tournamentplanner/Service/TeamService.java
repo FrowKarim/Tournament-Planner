@@ -29,9 +29,28 @@ public class TeamService {
 
         Team team = new Team();
         team.setName(request.getName());
+        team.setOpen(request.getOpen());
         team.setCaptain(captain);
         team.setPlayers(new ArrayList<>(List.of(captain)));
         return teamRepository.save(team);
+    }
+
+    @Transactional
+    public Team requestToJoin(Long teamId, Long playerId) {
+        Team team = getTeam(teamId);
+
+        if (Boolean.FALSE.equals(team.getOpen())) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "This team is closed");
+        }
+        if (team.getPlayers().stream().anyMatch(p -> p.getId().equals(playerId))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You are already in this team");
+        }
+        if (team.getJoinRequests().stream().anyMatch(p -> p.getId().equals(playerId))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "You already asked to join");
+        }
+
+        team.getJoinRequests().add(getPlayer(playerId));
+        return team;
     }
 
     @Transactional
@@ -48,6 +67,16 @@ public class TeamService {
         }
 
         team.getPlayers().add(getPlayer(playerId));
+        team.getJoinRequests().removeIf(p -> p.getId().equals(playerId));
+        return team;
+    }
+
+    @Transactional
+    public Team declineRequest(Long teamId, Long playerId, Long requesterId) {
+        Team team = getTeam(teamId);
+        requireCaptain(team, requesterId);
+
+        team.getJoinRequests().removeIf(p -> p.getId().equals(playerId));
         return team;
     }
 

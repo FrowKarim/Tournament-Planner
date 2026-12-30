@@ -18,6 +18,8 @@ public class Team {
     @Column(nullable = false)
     private String name;
 
+    private Boolean open; // open teams accept join requests
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "tournament_id")   // no nullable = false
     @JsonIgnore
@@ -37,4 +39,14 @@ public class Team {
             inverseJoinColumns = @JoinColumn(name = "player_id")
     )
     private List<Player> players = new ArrayList<>();
+
+    // Players waiting for the captain to accept them.
+    @Builder.Default
+    @ManyToMany
+    @JoinTable(
+            name = "team_join_requests",
+            joinColumns = @JoinColumn(name = "team_id"),
+            inverseJoinColumns = @JoinColumn(name = "player_id")
+    )
+    private List<Player> joinRequests = new ArrayList<>();
 }
